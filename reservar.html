@@ -1,595 +1,286 @@
-<!DOCTYPE html>
-<html lang="es">
+<!doctype html>
+<html lang="es-AR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Laboratorio Bioquímico — Reservar turno</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reservar turno | Agustín Laurenza</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 <style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: 'Poppins', sans-serif; background: #F7F0E4; color: #3A2E42; }
-.header { background: #FCF9F1; border-bottom: 1px solid #E9DECD; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
-.header-logo { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 600; color: #5B4A6D; line-height: 1.2; }
-.header-sub { font-size: 11px; letter-spacing: .03em; color: #7C6E83; margin-top: 2px; }
-.section-title { font-family: 'Playfair Display', serif; }
-.container { max-width: 900px; margin: 0 auto; padding: 24px 16px 140px; }
-.steps { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 1px solid #E9DECD; }
-.step { flex: 1; text-align: center; font-size: 13px; color: #A79AA8; padding-bottom: 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.step.active { color: #5B4A6D; border-color: #5B4A6D; font-weight: 500; }
-.step.done { color: #5B4A6D; border-color: #5B4A6D; }
-.section-title { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
-.section-sub { font-size: 14px; color: #7C6E83; margin-bottom: 20px; }
-
-.duration-hint { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
-.duration-badge { background: white; border: 1.5px solid #E9DECD; border-radius: 10px; padding: 10px 16px; font-size: 13px; color: #4A3F52; }
-.duration-badge strong { color: #5B4A6D; }
-
-.week-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.week-label { font-size: 15px; font-weight: 500; }
-.btn-week { background: white; border: 1px solid #DDD; border-radius: 8px; width: 36px; height: 36px; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
-.calendar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.day-header { text-align: center; font-size: 12px; font-weight: 500; color: #7C6E83; margin-bottom: 6px; }
-.day-header.today-h { color: #5B4A6D; }
-.day-date { font-size: 18px; font-weight: 600; text-align: center; margin-bottom: 8px; }
-.day-date.today-d { background: #5B4A6D; color: white; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; }
-.slot { border: 1.5px solid #E9DECD; border-radius: 8px; padding: 9px 4px; text-align: center; font-size: 12.5px; cursor: pointer; margin-bottom: 6px; background: white; transition: all .15s; font-weight: 500; }
-.slot:hover { border-color: #5B4A6D; background: #F1DDD3; }
-.slot.selected { background: #5B4A6D; color: white; border-color: #5B4A6D; }
-.slot-empty { text-align: center; color: #DDD; font-size: 12px; margin-top: 8px; }
-
-.pricing-panel { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #E9DECD; padding: 14px 20px; box-shadow: 0 -4px 16px rgba(91,74,109,0.08); display: none; z-index: 100; }
-.pricing-panel.visible { display: block; }
-.pricing-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; gap: 16px; }
-.pricing-info { flex: 1; }
-.pricing-count { font-size: 14px; font-weight: 500; }
-.pricing-combo { font-size: 13px; color: #5B4A6D; font-weight: 500; margin-top: 1px; }
-.btn-continuar { background: #5B4A6D; color: white; border: none; border-radius: 12px; padding: 14px 28px; font-size: 16px; font-weight: 600; cursor: pointer; font-family: 'Poppins', sans-serif; white-space: nowrap; }
-.btn-continuar:hover { background: #453856; }
-.btn-continuar:disabled { opacity: .5; cursor: not-allowed; }
-
-.screen { display: none; }
-.screen.active { display: block; }
-.form-card { background: white; border-radius: 16px; border: 1px solid #E9DECD; padding: 24px; max-width: 500px; }
-label { display: block; font-size: 14px; font-weight: 500; color: #4A3F52; margin-bottom: 6px; margin-top: 16px; }
-label:first-child { margin-top: 0; }
-label .opt { font-weight: 400; color: #A79AA8; font-size: 12px; }
-input, textarea { width: 100%; border: 1px solid #DDD; border-radius: 10px; padding: 12px 14px; font-size: 15px; font-family: inherit; outline: none; transition: border-color .15s; }
-input:focus, textarea:focus { border-color: #5B4A6D; box-shadow: 0 0 0 3px rgba(91,74,109,0.1); }
-textarea { resize: vertical; min-height: 80px; }
-.interests-box { background: #F5F0E8; border-radius: 12px; padding: 16px; margin-top: 20px; border: 1px solid #E9DECD; }
-.interests-title { font-size: 13px; font-weight: 600; color: #4A3F52; margin-bottom: 4px; }
-.interests-sub { font-size: 12px; color: #7C6E83; margin-bottom: 10px; }
-.summary-box { background: #F1DDD3; border: 1px solid #5B4A6D; border-radius: 12px; padding: 16px; margin-top: 20px; }
-.summary-title { font-size: 12px; font-weight: 600; color: #5B4A6D; margin-bottom: 10px; text-transform: uppercase; letter-spacing: .04em; }
-.summary-slots { font-size: 13px; color: #4A3F52; line-height: 1.8; margin-bottom: 10px; }
-.summary-line { display: flex; justify-content: space-between; font-size: 14px; color: #4A3F52; padding: 4px 0; }
-.summary-total { display: flex; justify-content: space-between; font-size: 19px; font-weight: 700; color: #3A2E42; border-top: 1px solid rgba(91,74,109,0.2); padding-top: 10px; margin-top: 6px; }
-.summary-price-detail { font-size: 13px; color: #7C6E83; margin-bottom: 6px; }
-.btn-back { background: white; border: 1px solid #DDD; border-radius: 10px; padding: 10px 18px; font-size: 14px; cursor: pointer; font-family: inherit; margin-bottom: 20px; }
-.btn-pagar { width: 100%; background: #5B4A6D; color: white; border: none; border-radius: 12px; padding: 16px; font-size: 17px; font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 16px; }
-.btn-pagar:hover { background: #453856; }
-.btn-pagar:disabled { opacity: .6; cursor: not-allowed; }
-.error-msg { color: #C0392B; font-size: 14px; margin-top: 10px; display: none; }
-.policy { background: #F5F0E8; border-radius: 10px; padding: 12px 16px; font-size: 12px; color: #4A3F52; line-height: 1.8; margin-top: 16px; }
-.link-misclases { text-align: center; font-size: 13px; color: #A79AA8; margin-top: 12px; }
-.link-misclases a { color: #5B4A6D; font-weight: 500; text-decoration: none; }
-.pretreatment-box { background: white; border-radius: 14px; border: 1px solid #E9DECD; padding: 18px 20px; margin-bottom: 14px; }
-.pretreatment-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #5B4A6D; margin-bottom: 10px; }
-.pretreatment-body { font-size: 13.5px; color: #4A3F52; line-height: 1.7; white-space: pre-line; }
-@media (max-width: 580px) {
-.calendar { grid-template-columns: repeat(3, 1fr); }
-.pricing-inner { flex-direction: column; gap: 8px; }
-.btn-continuar { width: 100%; text-align: center; }
-}
+.grupo{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gris);margin:22px 0 10px}
+.det{display:block;margin-top:4px;font-size:.88rem;color:var(--gris)}
+.dias{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;margin-bottom:6px}
+.dia,.hora{font:inherit;color:var(--carbon);background:var(--blanco);border:1px solid var(--linea);border-radius:10px;cursor:pointer;transition:border-color .15s}
+.dia{flex:0 0 auto;min-width:68px;padding:10px 12px;text-align:center}
+.dia:hover,.hora:hover{border-color:var(--carbon)}
+.dia.sel,.hora.sel{background:var(--carbon);color:var(--blanco);border-color:var(--carbon)}
+.horas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.hora{padding:12px 0}
+.resumen{background:var(--blanco);border:1px solid var(--linea);border-radius:10px;padding:6px 18px;margin:20px 0}
+.resumen div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--linea)}
+.resumen div:last-child{border-bottom:0}
+.resumen span:first-child{color:var(--gris)}
+.resumen span:last-child{text-align:right}
+.aviso{font-size:.88rem;color:var(--gris);margin-bottom:20px}
+.kscan{background:var(--blanco);border:1px solid var(--champagne);border-radius:10px;padding:18px 18px 16px;margin:6px 0 8px;box-shadow:inset 4px 0 0 var(--champagne)}
+.kscan .etq{display:inline-block;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#7d6a4d;border:1px solid var(--champagne);border-radius:99px;padding:2px 10px;margin-bottom:10px}
+.kscan h2{font-weight:500;font-size:1.1rem;line-height:1.3;margin-bottom:8px}
+.kscan p{font-size:.92rem;color:var(--gris)}
+.promo{display:inline-block;margin-top:8px;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:#7d6a4d;border:1px solid var(--champagne);border-radius:99px;padding:2px 10px}
+.caja-info{cursor:default}
+.caja-info:hover{border-color:var(--linea)}
+.nota-grupo{font-size:.88rem;color:var(--gris);margin:-4px 0 12px}
+.dia:focus-visible,.hora:focus-visible{outline:2px solid var(--champagne);outline-offset:3px}
 </style>
-<script>
-  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-</script>
-<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-<div class="header">
-<svg width="30" height="30" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
-<circle cx="17" cy="17" r="15.5" stroke="#5B4A6D" stroke-width="1.3"/>
-<path d="M17 8C13 13 11 16.2 11 19.5C11 22.5 13.7 25 17 25C20.3 25 23 22.5 23 19.5C23 16.2 21 13 17 8Z" stroke="#5B4A6D" stroke-width="1.3" stroke-linejoin="round"/>
-<path d="M14 14.5C15.4 15.6 15.4 16.9 14 18C15.4 19.1 15.4 20.4 14 21.5" stroke="#C6A54D" stroke-width="1.2" stroke-linecap="round"/>
-<path d="M20 14.5C18.6 15.6 18.6 16.9 20 18C18.6 19.1 18.6 20.4 20 21.5" stroke="#5B4A6D" stroke-width="1.2" stroke-linecap="round"/>
-</svg>
-<div>
-<div class="header-logo">Laboratorio Bioquímico</div>
-<div class="header-sub">DE REGENERACIÓN CELULAR</div>
-</div>
-</div>
+<main class="pagina"><div class="diag">
 
-<!-- SCREEN 1: CALENDARIO -->
-<div class="screen active" id="screen-calendar">
-<div class="container">
-<div class="steps">
-<div class="step active">1. Elegí tu turno</div>
-<div class="step">2. Tus datos</div>
-<div class="step">3. Confirmar</div>
-</div>
+  <section class="pantalla" id="p-cargando"><h1>Cargando…</h1></section>
 
-<div class="section-sub" id="service-label" style="font-size:15px;font-weight:600;color:#5B4A6D;margin-bottom:16px;"></div>
+  <section class="pantalla" id="p-servicios" hidden>
+    <p class="firma-chica" id="saludo"></p>
+    <h1>Elige tu servicio</h1>
+    <aside class="kscan" aria-labelledby="ks-tit">
+      <span class="etq">Sin cargo</span>
+      <h2 id="ks-tit">Diagnóstico capilar con K-Scan de Kérastase</h2>
+      <p>Con una cámara de alta definición, que combina tecnología de triple luz e IA para determinar niveles de hidratación, oleosidad, sensibilidad, densidad y porosidad, diseñamos un protocolo de tratamiento en el salón y una rutina de cuidado adaptada a tus necesidades reales.</p>
+    </aside>
+    <div id="lista"></div>
+  </section>
 
-<div id="calendar-section">
-<div class="section-title">Elegí el horario</div>
-<div class="section-sub">Tocá el horario que mejor te quede.</div>
-<div class="duration-hint">
-<div class="duration-badge">Cada sesión dura <strong id="duration-label"></strong></div>
-</div>
-<div class="week-nav">
-<button class="btn-week" onclick="prevWeek()">‹</button>
-<span class="week-label" id="week-label"></span>
-<button class="btn-week" onclick="nextWeek()">›</button>
-</div>
-<div class="calendar" id="calendar"></div>
-<div class="policy">
-<strong>Política de cancelación:</strong> más de 24 hs antes → sin cargo · entre 6 y 24 hs → 50% de la seña · menos de 6 hs → sin reembolso
-</div>
-<div class="link-misclases">
-¿Ya tenés turnos reservados? → <a href="mis-turnos.html">Ver mis turnos</a> · <a href="servicios.html">Elegir otro servicio</a>
-</div>
-</div>
-</div>
+  <section class="pantalla" id="p-fecha" hidden>
+    <div class="tope"><button class="link" id="atras-1" type="button">Cambiar servicio</button></div>
+    <h1 id="f-servicio"></h1>
+    <p class="intro" id="f-dur"></p>
+    <div class="dias" id="dias" role="group" aria-label="Días disponibles"></div>
+    <p id="f-titulo-dia"></p>
+    <div class="horas" id="horas" role="group" aria-label="Horarios disponibles"></div>
+    <p class="msg" id="msg-fecha" role="alert"></p>
+  </section>
 
-<div class="pricing-panel" id="pricing-panel">
-<div class="pricing-inner">
-<div class="pricing-info">
-<div class="pricing-count" id="p-count"></div>
-<div class="pricing-combo" id="p-combo"></div>
-</div>
-<button class="btn-continuar" id="btn-continuar" onclick="goToForm()" disabled>Continuar →</button>
-</div>
-</div>
-</div>
+  <section class="pantalla" id="p-confirmar" hidden>
+    <div class="tope"><button class="link" id="atras-2" type="button">Cambiar horario</button></div>
+    <h1>Confirma tu turno</h1>
+    <div class="resumen" id="resumen"></div>
+    <p class="aviso">Tu turno queda reservado como pendiente y se confirma al abonar la seña. La duración es una estimación: Agustín revisa tu cabello en el salón y, si hace falta, conversa otras opciones con vos.</p>
+    <button class="btn btn-solido" id="reservar" type="button">Reservar turno</button>
+    <p class="msg" id="msg-conf" role="alert"></p>
+  </section>
 
-<!-- SCREEN 2: FORMULARIO -->
-<div class="screen" id="screen-form">
-<div class="container">
-<div class="steps">
-<div class="step done">1. Horario ✓</div>
-<div class="step active">2. Tus datos</div>
-<div class="step">3. Confirmar</div>
-</div>
-<button class="btn-back" onclick="goBack()">← Volver al calendario</button>
-<div class="section-title">Tus datos</div>
-<div class="section-sub">Para confirmar la reserva necesitamos tus datos de contacto.</div>
-<div class="form-card">
-<label>Tu nombre completo</label>
-<input type="text" id="f-parent" placeholder="Ej: María González" />
-<label>WhatsApp</label>
-<input type="tel" id="f-phone" placeholder="Ej: 11 1234-5678" />
-<label>Email <span class="opt">(opcional — para recibir confirmación y recordatorios)</span></label>
-<input type="email" id="f-email" placeholder="Ej: maria@gmail.com" />
-<label>Tratamiento</label>
-<input type="text" id="f-subject" placeholder="Ej: PRP Capilar" />
-<div class="interests-box">
-<div class="interests-title">💡 ¿Hay algún otro tratamiento que te interese?</div>
-<div class="interests-sub">Opcional — nos ayuda a conocer mejor tus necesidades</div>
-<textarea id="f-interests" placeholder="Ej: también me interesa PRP facial..."></textarea>
-</div>
-<div class="summary-box" id="form-summary"></div>
-<div class="error-msg" id="form-error"></div>
-<button class="btn-pagar" id="btn-submit" onclick="submitReservation()">Confirmar reserva →</button>
-</div>
-</div>
-</div>
+  <section class="pantalla" id="p-listo" hidden>
+    <p class="firma-chica">Gracias</p>
+    <h1>Tu turno quedó reservado</h1>
+    <div class="resumen" id="resumen-final"></div>
+    <p class="aviso">Para confirmarlo, abona la seña indicada. Si necesitas cambiar algo, escribinos.</p>
+    <a class="btn btn-solido" id="wsp" href="#" hidden>Enviar mensaje por WhatsApp</a>
+    <a class="btn btn-contorno" href="index.html" style="margin-top:12px">Volver al inicio</a>
+  </section>
 
-<!-- SCREEN 3: PAGO / TRANSFERENCIA -->
-<div class="screen" id="screen-success">
-<div class="container" style="max-width:540px;">
-<div class="steps">
-<div class="step done">1. Horario ✓</div>
-<div class="step done">2. Datos ✓</div>
-<div class="step active">3. Confirmar</div>
-</div>
-<div style="text-align:center;margin-bottom:28px;">
-<div style="font-size:52px;margin-bottom:10px;">🎉</div>
-<div style="font-size:24px;font-weight:700;color:#5B4A6D;margin-bottom:6px;">¡Turno registrado!</div>
-<div style="font-size:15px;color:#4A3F52;" id="success-detail"></div>
-</div>
-<div style="background:white;border-radius:16px;border:1.5px solid #5B4A6D;padding:22px;margin-bottom:14px;">
-<div style="font-size:12px;font-weight:600;color:#5B4A6D;text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px;">Datos para la transferencia</div>
-<div style="display:flex;flex-direction:column;gap:0;">
-<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #F0EAE0;">
-<span style="font-size:14px;color:#7C6E83;">Titular</span>
-<span style="font-size:14px;font-weight:500;">A completar</span>
-</div>
-<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #F0EAE0;">
-<span style="font-size:14px;color:#7C6E83;">Alias</span>
-<span style="font-size:16px;font-weight:700;color:#5B4A6D;cursor:pointer;" onclick="copyText('ALIAS_A_COMPLETAR',this)">ALIAS_A_COMPLETAR 📋</span>
-</div>
-<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;">
-<span style="font-size:14px;color:#7C6E83;">CVU</span>
-<span style="font-size:13px;font-weight:500;cursor:pointer;" onclick="copyText('CVU_A_COMPLETAR',this)">CVU_A_COMPLETAR 📋</span>
-</div>
-</div>
-</div>
-<div style="background:white;border-radius:14px;border:1px solid #E9DECD;padding:16px;margin-bottom:14px;">
-<div style="display:flex;justify-content:space-between;align-items:center;">
-<div>
-<div style="font-size:13px;color:#7C6E83;margin-bottom:2px;">Seña a transferir ahora (20%)</div>
-<div style="font-size:13px;color:#5B4A6D;" id="success-combo"></div>
-</div>
-<div style="font-size:28px;font-weight:700;" id="success-amount"></div>
-</div>
-<div style="margin-top:12px;padding-top:12px;border-top:1px solid #F0EAE0;display:flex;justify-content:space-between;font-size:13px;color:#7C6E83;">
-<span>Total</span><span id="success-total"></span>
-</div>
-<div style="display:flex;justify-content:space-between;font-size:13px;color:#7C6E83;">
-<span>Resta abonar (80%)</span><span id="success-remaining"></span>
-</div>
-</div>
-<div style="background:#FEF3E0;border-radius:12px;padding:14px 16px;margin-bottom:14px;font-size:14px;color:#7A4B08;line-height:1.6;">
-💡 Una vez realizada la transferencia de la seña, enviá el comprobante por WhatsApp para confirmar tu turno. El 80% restante se abona en el laboratorio.
-</div>
-<a id="whatsapp-btn" href="#" target="_blank" style="display:block;text-decoration:none;margin-bottom:14px;">
-<button style="width:100%;background:#25D366;color:white;border:none;border-radius:14px;padding:16px;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;">
-💬 Enviar comprobante por WhatsApp
-</button>
-</a>
-<div class="pretreatment-box">
-<div class="pretreatment-title">🩺 Indicaciones para el tratamiento</div>
-<div class="pretreatment-body">🕒 Duración del procedimiento: 1 hora aproximadamente.
+  <section class="pantalla" id="p-error" hidden>
+    <h1>Algo salió mal</h1>
+    <p class="intro" id="error-txt"></p>
+    <button class="btn btn-solido" id="reintentar" type="button">Volver a intentar</button>
+  </section>
 
-✅ Antes del tratamiento:
-	•	Evitar la exposición solar directa en la zona a tratar durante al menos 48 horas.
-	•	No consumir antiinflamatorios (ibuprofeno, diclofenac, etc.) 48 hs antes, salvo indicación médica.
-	•	Hidratarse bien los días previos (2 litros de agua por día).
-	•	No comer alimentos grasos o lacteos 3hs previas. 
-	•	Informar si está tomando medicación anticoagulante o si tiene antecedentes de trastornos hematológicos.
-   • Si es capilar veni con el cabello limpio
+</div></main>
 
-✅ Después del tratamiento:
-	•	Evitar la exposición solar directa durante al menos 48 hs.
-	•	No aplicar maquillaje en la zona tratada por 24 hs.
-	•	Evitar actividad física intensa durante las 24 hs posteriores.
-	•	Evitar piletas, saunas por 24 hs.
-	•	Puede aparecer enrojecimiento o leve inflamación, que cede espontáneamente.</div>
-</div>
-<a href="productos.html" style="display:block;text-decoration:none;margin-bottom:10px;">
-<button style="width:100%;background:#F1DDD3;color:#5B4A6D;border:1.5px solid #5B4A6D;border-radius:14px;padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;">
-✨ Elegí tu producto personalizado
-</button>
-</a>
-<button id="btn-ics" onclick="downloadICS()" style="width:100%;background:white;color:#5B4A6D;border:1.5px solid #5B4A6D;border-radius:14px;padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;margin-bottom:10px;">
-📅 Agregar turnos a mi calendario (.ics)
-</button>
-<button onclick="window.location.reload()" style="width:100%;background:white;color:#7C6E83;border:1px solid #DDD;border-radius:12px;padding:13px;font-size:14px;cursor:pointer;font-family:inherit;">
-Hacer otra reserva
-</button>
-<div style="text-align:center;margin-top:16px;font-size:13px;color:#A79AA8;">
-¿Necesitás cancelar o ver tus turnos? → <a href="mis-turnos.html" style="color:#5B4A6D;font-weight:500;text-decoration:none;">Gestionar mis turnos</a>
-</div>
-</div>
-</div>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
 <script>
-const SUPABASE_URL = 'https://enoivcecdzdzzrezmyll.supabase.co'
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVub2l2Y2VjZHpkenpyZXpteWxsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyNzE5NzAsImV4cCI6MjEwMzg0Nzk3MH0.GzQA-5V7tK_fVjAnBzVsb4elnTsP3Oin3G6s7JcUgFo'
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+// Completá con el WhatsApp del salón (código de país, sin + ni espacios, ej: 5493772123456). Vacío = no se muestra el botón.
+const WHATSAPP = '5491128751300';
 
-const BLOCK_MINUTES = 30
-const DEPOSIT_PCT = 0.20
-const LAB_WA = '5493794586268'
+const $ = s => document.querySelector(s);
+const cliente = JSON.parse(sessionStorage.getItem('cliente') || 'null');
+if (!cliente) location.replace('index.html');
 
-// Configuración de cada servicio: días de atención, horario, duración y precio por sesión
-function windowsFromDays(days, win) {
-  const w = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] }
-  days.forEach(d => { w[d] = [win] })
-  return w
+const GRUPOS = { express: '', tintura: 'Con tintura', decoloracion: 'Con decoloración' };
+const NOTAS = {
+  express: { antes: 'Todos los tratamientos incluyen brushing o secado con difusor.' },
+  tintura: { antes: 'Todos los servicios de color e iluminación incluyen lavado Kérastase y brushing. Precios base sujetos a evaluación según el largo y el volumen.' },
+  decoloracion: { despues: 'Contratando cualquier servicio de color o decoloración, el Ritual Kérastase te queda al 50%.' }
+};
+const DIAS_ADELANTE = 28;
+// Servicios que dan el corte al 50% (se reconocen por el comienzo del nombre)
+const CORTE_50 = ['lavado loreal', 'lavado kerastase', 'fusio-dose', 'ritual kerastase completo'];
+const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '').toLowerCase().trim();
+const corte50 = nombre => CORTE_50.some(x => norm(nombre).startsWith(x));
+let SERV = [], HOR = [], CH = {};   // CH: cupos por horario de inicio, por categoría
+let S = null, DUR = 0, FECHA = null, SLOT = null;
+
+const mostrar = id => { document.querySelectorAll('.pantalla').forEach(e => e.hidden = e.id !== id); window.scrollTo(0, 0); };
+const mins = s => { const [h, m] = s.split(':'); return +h * 60 + +m; };
+const pad = n => String(n).padStart(2, '0');
+const hhmm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+const ts = (f, m) => new Date(f + 'T' + hhmm(m) + ':00-03:00').getTime();   // Argentina: UTC-3 todo el año
+const plata = n => '$' + Number(n).toLocaleString('es-AR');
+const durTxt = m => (m >= 60 ? Math.floor(m / 60) + ' h' : '') + (m % 60 ? ' ' + (m % 60) + ' min' : '');
+const fechaStr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+
+const SENA_PCT = 30;   // la seña es el 30% del valor del servicio
+function sena(s) {
+  const p = Number(s.precio);
+  return p > 0 ? Math.round(p * SENA_PCT / 100) : null;
 }
+function duracion(s) {
+  const mn = s.duracion_min, mx = s.duracion_max || mn;
+  if (mx === mn) return mn;
+  const f = { 'No supera el mentón': 0, 'No supera los hombros': .5, 'Supera los omóplatos': 1 }[sessionStorage.getItem('largo')];
+  return Math.round((mn + (mx - mn) * (f === undefined ? .5 : f)) / 30) * 30;
+}
+function fila(a, b) { const d = document.createElement('div'); const x = document.createElement('span'), y = document.createElement('span'); x.textContent = a; y.textContent = b; d.append(x, y); return d; }
 
-const SERVICES = {
-  vulvovaginal: {
-    name: 'PRP — Crema regenerativa vulvovaginal',
-    duration: 30,
-    price: 50000,
-    windows: windowsFromDays([1,2,4,5], { start: '17:00', end: '20:00' })
-  },
-  colirios: {
-    name: 'Colirios de PRP',
-    duration: 30,
-    price: 50000,
-    windows: windowsFromDays([1,2,4,5], { start: '17:00', end: '20:00' })
-  },
-  capilar: {
-    name: 'PRP Facial/Capilar',
-    duration: 60,
-    price: 80000,
-    windows: windowsFromDays([3], { start: '16:00', end: '20:00' })
-  },
-  iprf: {
-    name: 'i-PRF',
-    duration: 60,
-    price: 100000,
-    windows: windowsFromDays([3], { start: '16:00', end: '20:00' })
+async function iniciar() {
+  mostrar('p-cargando');
+  try {
+    const [a, b, c] = await Promise.all([
+      db.from('servicios').select('*').eq('activo', true).order('orden'),
+      db.from('horarios').select('*'),
+      db.from('cupos_horario').select('*').order('hora_inicio')
+    ]);
+    if (a.error || b.error || c.error) throw new Error('carga');
+    SERV = a.data; HOR = b.data; c.data.forEach(x => (CH[x.categoria] = CH[x.categoria] || []).push(x));
+    $('#saludo').textContent = 'Hola, ' + cliente.nombre.split(' ')[0];
+    dibujarServicios();
+    mostrar('p-servicios');
+  } catch (e) { error('No pudimos cargar los servicios. Revisa tu conexión y vuelve a intentar.'); }
+}
+function error(t) { $('#error-txt').textContent = t; mostrar('p-error'); }
+$('#reintentar').onclick = iniciar;
+
+function dibujarServicios() {
+  const cont = $('#lista'); cont.innerHTML = '';
+  Object.keys(GRUPOS).forEach(cat => {
+    const items = SERV.filter(s => s.categoria === cat);
+    if (!items.length) return;
+    if (GRUPOS[cat]) { const h = document.createElement('p'); h.className = 'grupo'; h.textContent = GRUPOS[cat]; cont.appendChild(h); }
+    const nota = (t) => { const n = document.createElement('p'); n.className = 'nota-grupo'; n.textContent = t; cont.appendChild(n); };
+    if (NOTAS[cat] && NOTAS[cat].antes) nota(NOTAS[cat].antes);
+    items.forEach(s => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'opcion';
+      const n = document.createElement('strong'); n.style.fontWeight = 500; n.textContent = s.nombre;
+      const d = document.createElement('span'); d.className = 'det';
+      d.textContent = durTxt(duracion(s)) + ' · ' + (s.precio ? plata(s.precio) : 'Precio a confirmar');
+      b.append(n, d);
+      if (corte50(s.nombre)) { const pr = document.createElement('span'); pr.className = 'promo'; pr.textContent = 'Corte al 50%'; b.append(pr); }
+      b.onclick = () => elegirServicio(s);
+      cont.appendChild(b);
+    });
+    if (NOTAS[cat] && NOTAS[cat].despues) nota(NOTAS[cat].despues);
+  });
+  const caja = document.createElement('div'); caja.className = 'opcion caja-info';
+  const cn = document.createElement('strong'); cn.style.fontWeight = 500; cn.textContent = 'Peinado social';
+  const cd = document.createElement('span'); cd.className = 'det'; cd.textContent = 'Desde $65.000 · consultá disponibilidad y precio';
+  caja.append(cn, cd);
+  if (WHATSAPP) {
+    const wb = document.createElement('a'); wb.className = 'btn btn-contorno'; wb.target = '_blank'; wb.rel = 'noopener';
+    wb.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Hola, quiero consultar por un peinado social.');
+    wb.textContent = 'Consultar por WhatsApp'; wb.style.marginTop = '12px';
+    caja.appendChild(wb);
   }
+  cont.appendChild(caja);
 }
 
-const params = new URLSearchParams(window.location.search)
-const serviceKey = params.get('servicio')
-const currentService = SERVICES[serviceKey]
-if (!currentService) {
-  window.location.href = 'servicios.html'
-  throw new Error('Servicio no especificado — redirigiendo a servicios.html')
-}
-
-const SESSION_MINUTES = currentService.duration
-const WINDOWS_BY_DAY = currentService.windows
-
-const DAY_NAMES = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']
-const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
-
-const selectedPack = { sessions: 1, price: currentService.price }
-let selections = []
-let bookedKeys = []
-let blockedKeys = []
-let weekOffset = 0
-let currentICS = ''
-
-function dateStr(d) { return d.toISOString().split('T')[0] }
-function isToday(d) { return dateStr(d) === dateStr(new Date()) }
-function timeToMin(t) { const [h,m] = t.split(':').map(Number); return h*60+m }
-function minToTime(m) { const h = Math.floor(m/60), mm = m%60; return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0') }
-function isPastDT(d, time) { return new Date(dateStr(d) + 'T' + time) <= new Date() }
-function normalizePhone(p) { return (p || '').replace(/\D/g, '') }
-function formatARS(n) { return '$' + Number(n).toLocaleString('es-AR') }
-
-function initService() {
-  document.getElementById('service-label').textContent = currentService.name
-  document.getElementById('duration-label').textContent = SESSION_MINUTES === 60 ? '1 hora' : '30 minutos'
-  document.getElementById('f-subject').value = currentService.name
-  renderCalendar()
-  updatePanel()
-}
-
-function getWeekDates() {
-  const today = new Date(); today.setHours(0,0,0,0)
-  const dow = today.getDay()
-  const diff = dow === 0 ? 1 : 1 - dow
-  const monday = new Date(today)
-  monday.setDate(today.getDate() + diff + weekOffset * 7)
-  const days = []
-  for (let i = 0; i < 5; i++) {
-    const d = new Date(monday); d.setDate(monday.getDate() + i); days.push(d)
+function elegirServicio(s) {
+  S = s; DUR = duracion(s); FECHA = null; SLOT = null;
+  $('#f-servicio').textContent = s.nombre;
+  $('#f-dur').textContent = 'Duración estimada: ' + durTxt(DUR) + '. Elige el día y el horario.';
+  $('#horas').innerHTML = ''; $('#f-titulo-dia').textContent = ''; $('#msg-fecha').textContent = '';
+  const cont = $('#dias'); cont.innerHTML = '';
+  const abiertos = new Set(HOR.map(h => h.dia_semana));
+  const hoy = new Date();
+  for (let i = 0; i < DIAS_ADELANTE; i++) {
+    const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
+    if (!abiertos.has(d.getDay())) continue;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'dia';
+    b.textContent = d.toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' });
+    b.onclick = () => { cont.querySelectorAll('.dia').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); elegirDia(d); };
+    cont.appendChild(b);
   }
-  return days
+  mostrar('p-fecha');
+}
+$('#atras-1').onclick = () => mostrar('p-servicios');
+
+function slotsDelDia(fecha, dow, ocupados) {
+  // Cada categoría tiene una lista de horarios de inicio y cuántos turnos pueden empezar a esa hora.
+  const tramos = HOR.filter(h => h.dia_semana === dow);
+  if (!tramos.length) return [];
+  const out = [];
+  (CH[S.categoria] || []).forEach(r => {
+    const t = mins(r.hora_inicio);
+    if (!tramos.some(h => t >= mins(h.desde) && t < mins(h.hasta))) return;   // fuera del horario de atención
+    const i = ts(fecha, t);
+    if (i < Date.now() + 3600000) return;                                     // con menos de 1 hora de anticipación no se reserva
+    const usados = ocupados.filter(o => o.c === S.categoria && o.i === i).length;
+    if (usados >= r.cupo) return;                                             // cupo completo
+    out.push({ t, fin: t + DUR });
+  });
+  return out.sort((x, y) => x.t - y.t);
 }
 
-async function loadOccupied() {
-  const days = getWeekDates()
-  const from = dateStr(days[0]), to = dateStr(days[4])
-  const { data: res, error: e1 } = await sb.from('reservations').select('slots').neq('status','cancelled')
-  if (e1) console.error('Error leyendo reservas:', e1)
-  bookedKeys = []
-  ;(res||[]).forEach(r => { if(Array.isArray(r.slots)) r.slots.forEach(k => bookedKeys.push(k)) })
-  const { data: blk, error: e2 } = await sb.from('blocked_slots').select('date,time').gte('date',from).lte('date',to)
-  if (e2) console.error('Error leyendo horarios bloqueados:', e2)
-  blockedKeys = (blk||[]).map(b => b.date+'_'+b.time)
+async function elegirDia(d) {
+  FECHA = fechaStr(d); SLOT = null;
+  const cont = $('#horas'), msg = $('#msg-fecha'); cont.innerHTML = ''; msg.textContent = '';
+  $('#f-titulo-dia').textContent = d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const { data, error: err } = await db.rpc('turnos_ocupados', { dia: FECHA });
+  if (err) { msg.textContent = 'No pudimos ver los horarios. Vuelve a intentar.'; return; }
+  const ocupados = (data || []).map(o => ({ i: new Date(o.inicio).getTime(), f: new Date(o.fin).getTime(), c: o.categoria }));
+  const slots = slotsDelDia(FECHA, d.getDay(), ocupados);
+  if (!slots.length) { msg.textContent = 'No hay horarios disponibles ese día para este servicio. Prueba con otro día.'; return; }
+  slots.forEach(s => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hora'; b.textContent = hhmm(s.t);
+    b.onclick = () => { SLOT = s; confirmar(d); };
+    cont.appendChild(b);
+  });
 }
 
-function isFree(day, timeStr) {
-  const key = dateStr(day) + '_' + timeStr
-  if (isPastDT(day, timeStr)) return false
-  if (bookedKeys.includes(key)) return false
-  if (blockedKeys.includes(key)) return false
-  if (selections.some(s => s.date === dateStr(day) && s.start === timeStr)) return false
-  return true
+function datosResumen(d) {
+  const sn = sena(S);
+  return [
+    ['Servicio', S.nombre],
+    ['Día', d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })],
+    ['Horario', hhmm(SLOT.t) + ' a ' + hhmm(SLOT.fin) + ' (estimado)'],
+    ['Precio', S.precio ? plata(S.precio) : 'A confirmar'],
+    ['Seña (' + SENA_PCT + '%)', sn ? plata(sn) : 'A confirmar']
+  ];
 }
+let DIA = null;
+function confirmar(d) {
+  DIA = d;
+  const r = $('#resumen'); r.innerHTML = ''; datosResumen(d).forEach(x => r.appendChild(fila(x[0], x[1])));
+  $('#msg-conf').textContent = '';
+  mostrar('p-confirmar');
+}
+$('#atras-2').onclick = () => { elegirDia(DIA); mostrar('p-fecha'); };
 
-function getStartOptions(day, win) {
-  const startMin = timeToMin(win.start)
-  const endMin = timeToMin(win.end)
-  const options = []
-  for (let m = startMin; m <= endMin - SESSION_MINUTES; m += 60) {
-    const t = minToTime(m)
-    if (!isFree(day, t)) continue
-    if (!isFree(day, minToTime(m + BLOCK_MINUTES))) continue
-    options.push(t)
+$('#reservar').onclick = async () => {
+  const btn = $('#reservar'), msg = $('#msg-conf');
+  btn.disabled = true; btn.textContent = 'Reservando…'; msg.textContent = '';
+  const { error: err } = await db.from('turnos').insert({
+    cliente_id: cliente.id, servicio_id: S.id,
+    inicio: new Date(ts(FECHA, SLOT.t)).toISOString(), fin: new Date(ts(FECHA, SLOT.fin)).toISOString(),
+    estado: 'pendiente', sena_monto: sena(S)
+  });
+  btn.disabled = false; btn.textContent = 'Reservar turno';
+  if (err) {
+    msg.textContent = err.code === '23P01' ? 'Ese horario acaba de ser tomado. Vuelve atrás y elige otro.'
+      : /cupo|turno permitido/i.test(err.message || '') ? 'No quedan lugares para este servicio en ese horario. Vuelve atrás y elige otro.'
+      : 'No pudimos reservar el turno. Revisa tu conexión y vuelve a intentar.';
+    return;
   }
-  return options
-}
-
-async function renderCalendar() {
-  await loadOccupied()
-  const days = getWeekDates()
-  document.getElementById('week-label').textContent =
-    `${days[0].getDate()} ${MONTHS[days[0].getMonth()]} — ${days[4].getDate()} ${MONTHS[days[4].getMonth()]}`
-  const cal = document.getElementById('calendar')
-  cal.innerHTML = ''
-  days.forEach(day => {
-    const dow = day.getDay()
-    const windows = WINDOWS_BY_DAY[dow] || []
-    const isT = isToday(day)
-    const col = document.createElement('div')
-    col.innerHTML = `
-      <div class="day-header ${isT?'today-h':''}">${DAY_NAMES[dow]}</div>
-      <div class="${isT?'day-date today-d':'day-date'}">${day.getDate()}</div>
-    `
-    let any = false
-    const chosenToday = selections.filter(s => s.date === dateStr(day))
-    chosenToday.forEach(s => {
-      any = true
-      const div = document.createElement('div')
-      div.className = 'slot selected'
-      const endT = minToTime(timeToMin(s.start) + SESSION_MINUTES)
-      div.textContent = `${s.start} – ${endT}`
-      div.onclick = () => removeSelection(s)
-      col.appendChild(div)
-    })
-    windows.forEach(win => {
-      getStartOptions(day, win).forEach(t => {
-        any = true
-        const div = document.createElement('div')
-        div.className = 'slot'
-        div.textContent = t
-        div.onclick = () => addSelection(day, dow, t)
-        col.appendChild(div)
-      })
-    })
-    if (!any) col.innerHTML += '<div class="slot-empty">—</div>'
-    cal.appendChild(col)
-  })
-}
-
-function addSelection(day, dow, time) {
-  if (selections.length >= 1) {
-    alert('Ya elegiste un horario. Tocá el horario elegido para sacarlo y elegir otro.')
-    return
+  const r = $('#resumen-final'); r.innerHTML = ''; datosResumen(DIA).forEach(x => r.appendChild(fila(x[0], x[1])));
+  if (WHATSAPP) {
+    const w = $('#wsp');
+    w.href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Hola, soy ' + cliente.nombre + '. Reservé turno para ' + S.nombre + ' el ' + DIA.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' a las ' + hhmm(SLOT.t) + '.');
+    w.hidden = false;
   }
-  selections.push({ date: dateStr(day), dow, start: time })
-  renderCalendar()
-  updatePanel()
-}
+  mostrar('p-listo');
+};
 
-function removeSelection(s) {
-  selections = selections.filter(x => !(x.date === s.date && x.start === s.start))
-  renderCalendar()
-  updatePanel()
-}
-
-function updatePanel() {
-  const panel = document.getElementById('pricing-panel')
-  const btn = document.getElementById('btn-continuar')
-  panel.classList.add('visible')
-  document.getElementById('p-count').textContent = selections.length ? 'Horario elegido ✓' : 'Elegí un horario'
-  document.getElementById('p-combo').textContent = `${currentService.name} · ${formatARS(selectedPack.price)}`
-  btn.disabled = selections.length < 1
-}
-
-function formatDayLabel(dateAndTime) {
-  const [date, time] = dateAndTime.split('_')
-  const d = new Date(date + 'T12:00:00')
-  return `${DAY_NAMES[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]} · ${time} hs`
-}
-
-function goToForm() {
-  if (selections.length < 1) return
-  renderFormSummary()
-  show('screen-form')
-}
-
-function goBack() { show('screen-calendar') }
-
-function renderFormSummary() {
-  const deposit = Math.round(selectedPack.price * DEPOSIT_PCT)
-  const list = selections.map(s => formatDayLabel(s.date + '_' + s.start)).join('<br>')
-  document.getElementById('form-summary').innerHTML = `
-    <div class="summary-title">Resumen de tu reserva</div>
-    <div class="summary-slots">${list}</div>
-    <div class="summary-price-detail">${currentService.name}</div>
-    <div class="summary-line"><span>Valor de la sesión</span><span>${formatARS(selectedPack.price)}</span></div>
-    <div class="summary-total"><span>Seña a pagar ahora (20%)</span><span>${formatARS(deposit)}</span></div>
-  `
-}
-
-async function submitReservation() {
-  const parent = document.getElementById('f-parent').value.trim()
-  const student = parent // quien reserva es la paciente
-  const phoneRaw = document.getElementById('f-phone').value.trim()
-  const phone = normalizePhone(phoneRaw)
-  const email = document.getElementById('f-email').value.trim()
-  const subject = document.getElementById('f-subject').value.trim()
-  const interests = document.getElementById('f-interests').value.trim()
-  const errEl = document.getElementById('form-error')
-
-  if (!parent) {
-    errEl.textContent = 'Completá tu nombre para continuar.'
-    errEl.style.display = 'block'; return
-  }
-  if (phone.length < 10) {
-    errEl.textContent = 'Ingresá tu WhatsApp con característica (ej: 11 1234-5678).'
-    errEl.style.display = 'block'; return
-  }
-  errEl.style.display = 'none'
-
-  const btn = document.getElementById('btn-submit')
-  btn.disabled = true; btn.textContent = 'Guardando...'
-
-  const keys = selections.map(s => s.date + '_' + s.start)
-  const total = selectedPack.price
-  const deposit = Math.round(total * DEPOSIT_PCT)
-
-  const { error } = await sb.from('reservations').insert({
-    parent_name: parent, student_name: student,
-    phone, email: email || null, subject,
-    interests: interests || null,
-    slots: keys,
-    pack_sessions: 1,
-    total_amount: total,
-    deposit_amount: deposit,
-    status: 'pending_payment'
-  })
-
-  if (error) {
-    console.error('Error guardando reserva:', error)
-    errEl.textContent = 'No pudimos guardar tu reserva. Probá de nuevo o escribinos por WhatsApp.'
-    errEl.style.display = 'block'
-    btn.disabled = false; btn.textContent = 'Confirmar reserva →'
-    return
-  }
-
-  currentICS = generateICS(student, keys)
-  const dayList = keys.map(formatDayLabel).join('\n')
-  const waMsg = encodeURIComponent(
-    `Hola! Reservé un turno de ${currentService.name} para ${student}.\n` +
-    `Turno:\n${dayList}\n` +
-    `Seña (20%): ${formatARS(deposit)}\n` +
-    `Te adjunto el comprobante de transferencia.`
-  )
-
-  document.getElementById('success-detail').textContent = `${currentService.name} para ${student}`
-  document.getElementById('success-combo').textContent = currentService.name
-  document.getElementById('success-amount').textContent = formatARS(deposit)
-  document.getElementById('success-total').textContent = formatARS(total)
-  document.getElementById('success-remaining').textContent = formatARS(total - deposit)
-  document.getElementById('whatsapp-btn').href = `https://wa.me/${LAB_WA}?text=${waMsg}`
-
-  show('screen-success')
-}
-
-function generateICS(studentName, slots) {
-  const events = slots.map(key => {
-    const [d, t] = key.split('_')
-    const ds = d.replace(/-/g,'')
-    const [h, m] = t.split(':')
-    const endMin = timeToMin(t) + SESSION_MINUTES
-    const eh = String(Math.floor(endMin/60)).padStart(2,'0'), em = String(endMin%60).padStart(2,'0')
-    return ['BEGIN:VEVENT',`DTSTART:${ds}T${h.padStart(2,'0')}${m.padStart(2,'0')}00`,`DTEND:${ds}T${eh}${em}00`,`SUMMARY:Turno — ${studentName}`,'DESCRIPTION:Turno en Laboratorio Bioquímico de Regeneración Celular','BEGIN:VALARM','TRIGGER:-PT24H','ACTION:DISPLAY','DESCRIPTION:Recordatorio: turno mañana','END:VALARM','END:VEVENT'].join('\r\n')
-  }).join('\r\n')
-  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//LaboratorioBioquimico//ES','CALSCALE:GREGORIAN', events,'END:VCALENDAR'].join('\r\n')
-}
-
-function downloadICS() {
-  if (!currentICS) return
-  const blob = new Blob([currentICS], { type: 'text/calendar;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a'); a.href = url; a.download = 'turnos-laboratorio.ics'; a.click()
-  URL.revokeObjectURL(url)
-}
-
-function copyText(text, el) {
-  navigator.clipboard.writeText(text)
-  const orig = el.innerHTML
-  el.innerHTML = el.innerHTML.replace('📋','✅')
-  setTimeout(() => el.innerHTML = orig, 2000)
-}
-
-function show(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'))
-  document.getElementById(id).classList.add('active')
-  window.scrollTo(0, 0)
-}
-
-function prevWeek() { weekOffset--; renderCalendar() }
-function nextWeek() { weekOffset++; renderCalendar() }
-
-initService()
+iniciar();
 </script>
 </body>
 </html>
