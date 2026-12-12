@@ -1,487 +1,357 @@
-<!DOCTYPE html>
-<html lang="es">
+<!doctype html>
+<html lang="es-AR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Laboratorio Bioquímico — Panel Admin</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Poppins', sans-serif; background: #F7F0E4; color: #3A2E42; font-size: 16px; }
-
-    .header {
-      background: #FCF9F1; border-bottom: 1px solid #E9DECD; padding: 20px 24px;
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .header-left { display: flex; align-items: center; gap: 12px; }
-    .header-left h1 { font-family: 'Playfair Display', serif; color: #5B4A6D; font-size: 20px; font-weight: 600; }
-    .header-left p { color: #7C6E83; font-size: 13px; margin-top: 2px; }
-    .btn-logout {
-      background: #F1DDD3; color: #5B4A6D; border: none;
-      border-radius: 10px; padding: 10px 18px; font-size: 15px;
-      cursor: pointer; font-family: inherit; font-weight: 500;
-    }
-
-    /* LOGIN */
-    .login-wrap {
-      min-height: 100vh; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; padding: 20px;
-    }
-    .login-title { font-family: 'Playfair Display', serif; font-size: 25px; font-weight: 600; color: #5B4A6D; margin-bottom: 4px; }
-    .login-sub { font-size: 14px; color: #7C6E83; margin-bottom: 32px; }
-    .login-card {
-      background: white; border-radius: 16px; border: 1px solid #E9DECD;
-      padding: 32px; width: 100%; max-width: 380px;
-      box-shadow: 0 4px 16px rgba(91,74,109,0.08);
-    }
-    .login-card label { display: block; font-size: 15px; font-weight: 500; color: #4A3F52; margin-bottom: 8px; }
-    .login-card input {
-      width: 100%; border: 1.5px solid #DDD; border-radius: 10px;
-      padding: 14px 16px; font-size: 16px; font-family: inherit;
-      outline: none; margin-bottom: 16px;
-    }
-    .login-card input:focus { border-color: #5B4A6D; }
-    .login-error { color: #C0392B; font-size: 14px; margin-bottom: 12px; display: none; }
-    .btn-green {
-      width: 100%; background: #5B4A6D; color: white; border: none;
-      border-radius: 12px; padding: 16px; font-size: 17px; font-weight: 600;
-      cursor: pointer; font-family: inherit;
-    }
-    .btn-green:hover { background: #453856; }
-    .btn-green:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    /* MAIN PANEL */
-    .main { display: none; }
-    .container { max-width: 960px; margin: 0 auto; padding: 28px 20px; }
-
-    /* STATS */
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 28px; }
-    .stat-card {
-      background: white; border-radius: 14px; border: 1px solid #E9DECD;
-      padding: 20px; box-shadow: 0 1px 4px rgba(91,74,109,0.05);
-    }
-    .stat-icon { font-size: 28px; margin-bottom: 8px; }
-    .stat-val { font-size: 32px; font-weight: 700; color: #3A2E42; }
-    .stat-val.green { color: #5B4A6D; }
-    .stat-label { font-size: 14px; color: #7C6E83; margin-top: 4px; }
-
-    /* TABS */
-    .tabs { display: flex; gap: 0; border-bottom: 2px solid #E9DECD; margin-bottom: 20px; }
-    .tab {
-      padding: 12px 20px; font-size: 15px; color: #7C6E83; cursor: pointer;
-      border-bottom: 2px solid transparent; margin-bottom: -2px;
-      font-weight: 500;
-    }
-    .tab.active { color: #5B4A6D; border-color: #5B4A6D; }
-
-    /* RESERVATIONS TABLE */
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
-
-    .search-bar {
-      width: 100%; border: 1.5px solid #E9DECD; border-radius: 10px;
-      padding: 12px 16px; font-size: 15px; font-family: inherit;
-      outline: none; margin-bottom: 16px;
-    }
-    .search-bar:focus { border-color: #5B4A6D; }
-
-    .res-card {
-      background: white; border-radius: 14px; border: 1px solid #E9DECD;
-      padding: 18px 20px; margin-bottom: 12px;
-      box-shadow: 0 1px 4px rgba(91,74,109,0.05);
-      transition: border-color .15s;
-    }
-    .res-card:hover { border-color: #5B4A6D; }
-    .res-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .res-names h3 { font-size: 18px; font-weight: 600; color: #3A2E42; }
-    .res-names p { font-size: 14px; color: #7C6E83; margin-top: 2px; }
-    .badge {
-      display: inline-block; border-radius: 20px; padding: 4px 12px;
-      font-size: 13px; font-weight: 500;
-    }
-    .badge-pending { background: #FEF3E0; color: #B8720E; }
-    .badge-paid { background: #F1DDD3; color: #5B4A6D; }
-    .badge-cancelled { background: #FEE2E2; color: #C0392B; }
-
-    .res-slots { margin: 12px 0; }
-    .res-slot-item {
-      display: inline-block; background: #F5F0E8; border-radius: 6px;
-      padding: 4px 10px; font-size: 13px; color: #4A3F52; margin: 3px 3px 3px 0;
-    }
-    .res-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #F0EAE0; }
-    .res-contact { font-size: 14px; color: #4A3F52; }
-    .res-contact a { color: #5B4A6D; text-decoration: none; }
-    .res-amount { font-size: 20px; font-weight: 700; color: #3A2E42; }
-    .res-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .btn-sm {
-      border-radius: 8px; padding: 8px 14px; font-size: 14px;
-      cursor: pointer; font-family: inherit; border: none; font-weight: 500;
-    }
-    .btn-confirm { background: #F1DDD3; color: #5B4A6D; border: 1.5px solid #5B4A6D; }
-    .btn-cancel-res { background: #FEE2E2; color: #C0392B; border: 1.5px solid #FECACA; }
-    .btn-whatsapp { background: #25D366; color: white; }
-
-    .empty { text-align: center; padding: 48px 20px; color: #BBB; font-size: 16px; }
-    .loading { text-align: center; padding: 32px; color: #BBB; font-size: 15px; }
-
-    /* BLOCK SLOTS */
-    .week-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-    .week-nav button { background: white; border: 1px solid #DDD; border-radius: 8px; width: 38px; height: 38px; font-size: 18px; cursor: pointer; }
-    .week-nav span { font-size: 16px; font-weight: 500; }
-    .block-calendar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-    .block-day { }
-    .block-day-header { text-align: center; font-size: 13px; font-weight: 500; color: #7C6E83; margin-bottom: 6px; }
-    .block-day-date { text-align: center; font-size: 18px; font-weight: 600; margin-bottom: 8px; }
-    .block-slot {
-      border: 1.5px solid #E9DECD; border-radius: 8px; padding: 10px 4px;
-      text-align: center; font-size: 14px; cursor: pointer;
-      margin-bottom: 6px; background: white; transition: all .15s;
-    }
-    .block-slot.blocked { background: #FEE2E2; border-color: #FECACA; color: #C0392B; }
-    .block-slot.has-booking { background: #F1DDD3; border-color: #5B4A6D; color: #5B4A6D; cursor: default; }
-    .block-slot:hover:not(.has-booking) { border-color: #C0392B; background: #FEE2E2; }
-    .block-legend { display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
-    .block-legend-item { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4A3F52; }
-    .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel | Agustín Laurenza</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.adm{max-width:860px;margin:0 auto;padding:28px 20px 64px}
+.login{max-width:380px;margin:6vh auto 0}
+.sello-mini{width:92px;height:92px;flex:none}
+.sello-mini .sello{width:300px;transform:scale(.3067);transform-origin:0 0}
+.sello-mini.grande{width:210px;height:210px;margin:0 auto 10px}
+.sello-mini.grande .sello{transform:scale(.7)}
+.cab .titulo{display:flex;align-items:center;gap:14px}
+.cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.cab .firma-chica{font-size:2.6rem}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--linea);margin-bottom:22px}
+.tabs button{font:inherit;background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;color:var(--gris);cursor:pointer}
+.tabs button.act{color:var(--carbon);border-bottom-color:var(--carbon);font-weight:500}
+.nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.nav input,.cmp input,.cmp select{font:inherit;padding:9px 10px;border:1px solid var(--linea);border-radius:8px;background:var(--blanco);color:var(--carbon);width:100%}
+.nav input{width:auto}
+.btn-sm{display:inline-block;width:auto;padding:8px 16px;font-size:.88rem}
+.dia-tit{font-size:1.15rem;font-weight:500;margin:14px 0 14px;text-transform:capitalize}
+.turno{display:grid;grid-template-columns:104px 1fr;gap:12px;background:var(--blanco);border:1px solid var(--linea);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.turno.cancelado{opacity:.55}
+.t-hora{font-weight:500}
+.det{font-size:.88rem;color:var(--gris);margin-top:3px}
+.badge{display:inline-block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;padding:2px 9px;border-radius:99px;border:1px solid var(--linea);color:var(--gris);margin-left:6px}
+.pendiente .badge{border-color:var(--champagne);color:#7d6a4d}
+.confirmado .badge,.completado .badge{border-color:var(--carbon);color:var(--carbon)}
+.t-acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.diag-box{margin-top:10px;padding:10px 12px;background:var(--perla);border-radius:8px;font-size:.88rem}
+.diag-box div{padding:2px 0}
+.card{background:var(--blanco);border:1px solid var(--linea);border-radius:10px;padding:16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.cmp{display:block;font-size:.8rem;color:var(--gris)}
+.cmp span{display:block;margin-bottom:4px}
+.cmp.chk{display:flex;align-items:center;gap:8px;padding-top:20px}
+.cmp.chk input{width:auto}
+.vacio{color:var(--gris);padding:18px 0}
+.k-item{background:var(--blanco);border:1px solid var(--linea);border-radius:10px;margin-bottom:10px}
+.k-cab{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:14px 16px;background:none;border:0;font:inherit;color:var(--carbon);text-align:left;cursor:pointer}
+.k-cab:focus-visible{outline:2px solid var(--champagne);outline-offset:-2px;border-radius:10px}
+.k-det{padding:0 16px 16px;border-top:1px solid var(--linea)}
+.k-tit{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gris);margin:16px 0 8px}
+.k-hist{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--linea);font-size:.92rem}
+.k-hist:last-child{border-bottom:0}
+@media(max-width:520px){.turno{grid-template-columns:1fr}.k-hist{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
+<main class="adm">
 
-<!-- LOGIN -->
-<div id="login-screen" class="login-wrap">
-  <svg width="52" height="52" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg" style="margin-bottom:12px;">
-    <circle cx="17" cy="17" r="15.5" stroke="#5B4A6D" stroke-width="1.3"/>
-    <path d="M17 8C13 13 11 16.2 11 19.5C11 22.5 13.7 25 17 25C20.3 25 23 22.5 23 19.5C23 16.2 21 13 17 8Z" stroke="#5B4A6D" stroke-width="1.3" stroke-linejoin="round"/>
-    <path d="M14 14.5C15.4 15.6 15.4 16.9 14 18C15.4 19.1 15.4 20.4 14 21.5" stroke="#C6A54D" stroke-width="1.2" stroke-linecap="round"/>
-    <path d="M20 14.5C18.6 15.6 18.6 16.9 20 18C18.6 19.1 18.6 20.4 20 21.5" stroke="#5B4A6D" stroke-width="1.2" stroke-linecap="round"/>
-  </svg>
-  <div class="login-title">Laboratorio Bioquímico</div>
-  <div class="login-sub">Panel de Administración</div>
-  <div class="login-card">
-    <label>Contraseña</label>
-    <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter') doLogin()" />
-    <div class="login-error" id="login-error">Contraseña incorrecta.</div>
-    <button class="btn-green" onclick="doLogin()">Ingresar</button>
-  </div>
-</div>
+  <section id="p-login" class="login" hidden>
+    <div class="sello-mini grande"><div class="sello" role="img" aria-label="Agustín Laurenza, salón exclusivo"><span class="marca">AGUSTÍN</span><span class="firma">Laurenza</span><span class="tag">SALÓN EXCLUSIVO</span><hr></div></div>
+    <h1 style="text-align:center">Panel del salón</h1>
+    <form id="f-login">
+      <div class="campo"><label for="email">Email</label><input id="email" type="email" autocomplete="username"></div>
+      <div class="campo"><label for="pass">Contraseña</label><input id="pass" type="password" autocomplete="current-password"></div>
+      <button class="btn btn-solido" type="submit">Entrar</button>
+      <p class="msg" id="msg-login" role="alert"></p>
+    </form>
+  </section>
 
-<!-- MAIN PANEL -->
-<div id="main-panel" class="main">
-  <div class="header">
-    <div class="header-left">
-      <svg width="30" height="30" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
-        <circle cx="17" cy="17" r="15.5" stroke="#5B4A6D" stroke-width="1.3"/>
-        <path d="M17 8C13 13 11 16.2 11 19.5C11 22.5 13.7 25 17 25C20.3 25 23 22.5 23 19.5C23 16.2 21 13 17 8Z" stroke="#5B4A6D" stroke-width="1.3" stroke-linejoin="round"/>
-        <path d="M14 14.5C15.4 15.6 15.4 16.9 14 18C15.4 19.1 15.4 20.4 14 21.5" stroke="#C6A54D" stroke-width="1.2" stroke-linecap="round"/>
-        <path d="M20 14.5C18.6 15.6 18.6 16.9 20 18C18.6 19.1 18.6 20.4 20 21.5" stroke="#5B4A6D" stroke-width="1.2" stroke-linecap="round"/>
-      </svg>
-      <div>
-        <h1>Panel Admin</h1>
-        <p id="today-label"></p>
+  <section id="p-panel" hidden>
+    <header class="cab">
+      <div class="titulo">
+        <div class="sello-mini"><div class="sello" role="img" aria-label="Agustín Laurenza, salón exclusivo"><span class="marca">AGUSTÍN</span><span class="firma">Laurenza</span><span class="tag">SALÓN EXCLUSIVO</span><hr></div></div>
+        <span class="det">Panel del salón</span>
       </div>
-    </div>
-    <button class="btn-logout" onclick="doLogout()">Salir</button>
-  </div>
+      <button class="link" id="salir" type="button">Cerrar sesión</button>
+    </header>
+    <nav class="tabs" id="tabs">
+      <button data-tab="turnos" class="act" type="button">Turnos</button>
+      <button data-tab="servicios" type="button">Servicios</button>
+      <button data-tab="clientas" type="button">Clientas</button>
+      <button data-tab="cupos" type="button">Cupos</button>
+    </nav>
 
-  <div class="container">
-
-    <!-- STATS -->
-    <div class="stats">
-      <div class="stat-card">
-        <div class="stat-icon">✅</div>
-        <div class="stat-val green" id="stat-paid">—</div>
-        <div class="stat-label">Turnos confirmados</div>
+    <div id="tab-turnos">
+      <div class="nav">
+        <button class="btn btn-contorno btn-sm" id="ant" type="button" aria-label="Día anterior">&larr;</button>
+        <input type="date" id="t-fecha" aria-label="Fecha">
+        <button class="btn btn-contorno btn-sm" id="sig" type="button" aria-label="Día siguiente">&rarr;</button>
+        <button class="btn btn-contorno btn-sm" id="hoy" type="button">Hoy</button>
       </div>
-      <div class="stat-card">
-        <div class="stat-icon">💰</div>
-        <div class="stat-val" id="stat-revenue">—</div>
-        <div class="stat-label">Total cobrado ($)</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon">📋</div>
-        <div class="stat-val" id="stat-pending">—</div>
-        <div class="stat-label">Turnos pendientes de pago</div>
-      </div>
+      <p class="dia-tit" id="t-titulo"></p>
+      <div id="t-lista"></div>
     </div>
 
-    <div style="margin-bottom:24px;">
-      <a href="metricas.html" style="text-decoration:none;">
-        <button style="background:white;color:#5B4A6D;border:1.5px solid #5B4A6D;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;">
-          📊 Ver métricas del negocio
-        </button>
-      </a>
+    <div id="tab-servicios" hidden>
+      <div id="s-lista"></div>
+      <button class="btn btn-contorno btn-sm" id="s-nuevo" type="button">Agregar servicio</button>
+      <p class="det">Los servicios nuevos se crean desactivados. Completalos y activalos para que aparezcan en la web.</p>
     </div>
 
-    <!-- TABS -->
-    <div class="tabs">
-      <div class="tab active" onclick="showTab('reservas')">Turnos</div>
-      <div class="tab" onclick="showTab('calendario')">Bloquear horarios</div>
+    <div id="tab-clientas" hidden>
+      <div class="nav"><input type="search" id="k-buscar" placeholder="Buscar por nombre, celular o DNI" aria-label="Buscar clienta" style="width:100%"></div>
+      <p class="det" id="k-cuenta" style="margin-bottom:12px"></p>
+      <div id="k-lista"></div>
     </div>
 
-    <!-- TAB: RESERVAS -->
-    <div class="tab-content active" id="tab-reservas">
-      <input class="search-bar" type="text" placeholder="🔍 Buscar por nombre, paciente o teléfono..." oninput="filterReservations(this.value)" />
-      <div id="reservations-list"><div class="loading">Cargando turnos...</div></div>
+    <div id="tab-cupos" hidden>
+      <p class="det" style="margin-bottom:14px">Cada fila es un horario de inicio y cuántos turnos pueden empezar a esa hora. Si un horario no está en la lista, no se ofrece a las clientas.</p>
+      <div id="c-lista"></div>
     </div>
+  </section>
 
-    <!-- TAB: CALENDARIO -->
-    <div class="tab-content" id="tab-calendario">
-      <p style="font-size:15px;color:#4A3F52;margin-bottom:16px;">
-        Hacé click en un horario para bloquearlo. Los horarios en violeta ya tienen un turno y no se pueden bloquear.
-      </p>
-      <div class="block-legend">
-        <div class="block-legend-item"><div class="legend-dot" style="background:#F5F0E8;border:1px solid #DDD;"></div>Disponible</div>
-        <div class="block-legend-item"><div class="legend-dot" style="background:#FEE2E2;border:1px solid #FECACA;"></div>Bloqueado</div>
-        <div class="block-legend-item"><div class="legend-dot" style="background:#F1DDD3;border:1px solid #5B4A6D;"></div>Con turno</div>
-      </div>
-      <div class="week-nav">
-        <button onclick="blockPrevWeek()">‹</button>
-        <span id="block-week-label"></span>
-        <button onclick="blockNextWeek()">›</button>
-      </div>
-      <div class="block-calendar" id="block-calendar"></div>
-    </div>
+</main>
 
-  </div>
-</div>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
 <script>
-const SUPABASE_URL = 'https://enoivcecdzdzzrezmyll.supabase.co'
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVub2l2Y2VjZHpkenpyZXpteWxsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgyNzE5NzAsImV4cCI6MjEwMzg0Nzk3MH0.GzQA-5V7tK_fVjAnBzVsb4elnTsP3Oin3G6s7JcUgFo'
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+const $ = s => document.querySelector(s);
+const TZ = 'America/Argentina/Buenos_Aires';
+const pad = n => String(n).padStart(2, '0');
+const fechaStr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const hora = x => new Date(x).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ });
+const plata = n => n == null ? '—' : '$' + Number(n).toLocaleString('es-AR');
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const mostrar = id => ['p-login', 'p-panel'].forEach(x => $('#' + x).hidden = x !== id);
+let FECHA = fechaStr(new Date());
 
-// ⚠️ Cambiá esta contraseña por una propia del laboratorio antes de compartir el link
-const PANEL_PASSWORD = 'laboratorio2024'
+/* ---------- acceso ---------- */
+$('#f-login').onsubmit = async e => {
+  e.preventDefault();
+  const { error } = await db.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#pass').value });
+  if (error) { $('#msg-login').textContent = 'Email o contraseña incorrectos.'; return; }
+  entrar();
+};
+$('#salir').onclick = async () => { await db.auth.signOut(); mostrar('p-login'); };
+async function iniciar() { const { data } = await db.auth.getSession(); data.session ? entrar() : mostrar('p-login'); }
+function entrar() { mostrar('p-panel'); cargarTurnos(); }
 
-const SLOTS_BY_DAY = {
-  0: [],
-  1: ['10:00','11:00','18:00','19:00'],
-  2: ['10:00','11:00','18:00','19:00'],
-  3: ['10:00','11:00','18:00','19:00'],
-  4: ['10:00','11:00','18:00','19:00'],
-  5: ['10:00','11:00','18:00','19:00'],
-  6: ['10:00','11:00','12:00']
+$('#tabs').onclick = e => {
+  const t = e.target.dataset.tab; if (!t) return;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('act', b === e.target));
+  ['turnos', 'servicios', 'clientas', 'cupos'].forEach(x => $('#tab-' + x).hidden = x !== t);
+  if (t === 'turnos') cargarTurnos(); if (t === 'servicios') cargarServicios(); if (t === 'clientas') cargarClientas(); if (t === 'cupos') cargarCupos();
+};
+
+/* ---------- turnos ---------- */
+const mover = n => { const d = new Date(FECHA + 'T12:00:00'); d.setDate(d.getDate() + n); FECHA = fechaStr(d); cargarTurnos(); };
+$('#ant').onclick = () => mover(-1); $('#sig').onclick = () => mover(1);
+$('#hoy').onclick = () => { FECHA = fechaStr(new Date()); cargarTurnos(); };
+$('#t-fecha').onchange = e => { if (e.target.value) { FECHA = e.target.value; cargarTurnos(); } };
+
+const ETIQ = { textura: 'Textura', color_natural: 'Color natural', estado: 'Estado actual', ultimo_tratamiento: 'Último tratamiento', largo: 'Largo', ultimo_corte: 'Último corte', caida: 'Se cae el cabello', puntas: 'Puntas', cuero_cabelludo: 'Cuero cabelludo', preocupacion: 'Preocupación', kscan: 'K-Scan' };
+
+async function cargarTurnos() {
+  $('#t-fecha').value = FECHA;
+  $('#t-titulo').textContent = new Date(FECHA + 'T12:00:00-03:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ });
+  const lista = $('#t-lista'); lista.textContent = 'Cargando…';
+  const ini = new Date(FECHA + 'T00:00:00-03:00'), fin = new Date(ini.getTime() + 86400000);
+  const { data, error } = await db.from('turnos')
+    .select('*, clientes(nombre,celular), servicios(nombre)')
+    .gte('inicio', ini.toISOString()).lt('inicio', fin.toISOString()).order('inicio');
+  lista.textContent = '';
+  if (error) { lista.append(el('p', 'vacio', 'No pudimos cargar los turnos.')); return; }
+  if (!data.length) { lista.append(el('p', 'vacio', 'No hay turnos este día.')); return; }
+  data.forEach(t => lista.append(tarjeta(t)));
 }
 
-const DAY_NAMES = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']
-const MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
+function tarjeta(t) {
+  const c = t.clientes || {}, s = t.servicios || {};
+  const a = el('article', 'turno ' + t.estado);
+  a.append(el('div', 't-hora', hora(t.inicio) + ' a ' + hora(t.fin)));
+  const m = el('div'); a.append(m);
+  const l1 = el('div'); l1.append(el('strong', null, c.nombre || 'Sin nombre'), el('span', 'badge', t.estado)); m.append(l1);
+  const nombres = Array.isArray(t.items) && t.items.length ? t.items.map(i => i.nombre).join(' + ') : (s.nombre || '');
+  m.append(el('div', 'det', nombres + ' · Cel. ' + (c.celular || '—')));
+  m.append(el('div', 'det', (t.total ? 'Total ' + plata(t.total) + ' · ' : '') + 'Seña ' + plata(t.sena_monto) + ' · ' + (t.sena_pagada ? 'pagada' : 'pendiente')));
+  const acc = el('div', 't-acc'); m.append(acc);
+  const box = el('div', 'diag-box'); box.hidden = true; m.append(box);
+  const act = (txt, cambios, conf) => {
+    const b = el('button', 'btn btn-contorno btn-sm', txt); b.type = 'button';
+    b.onclick = async () => {
+      if (conf && !confirm(conf)) return;
+      const { error } = await db.from('turnos').update(cambios).eq('id', t.id);
+      if (error) alert('No se pudo actualizar el turno.'); else cargarTurnos();
+    };
+    acc.append(b);
+  };
+  const vivo = t.estado === 'pendiente' || t.estado === 'confirmado';
+  if (vivo && !t.sena_pagada) act('Seña pagada', { sena_pagada: true, estado: 'confirmado' });
+  if (vivo) act('Completado', { estado: 'completado' });
+  if (vivo) act('Cancelar', { estado: 'cancelado' }, 'Cancelar el turno de ' + (c.nombre || 'esta clienta') + '?');
+  const d = el('button', 'btn btn-contorno btn-sm', 'Diagnóstico'); d.type = 'button';
+  d.onclick = async () => {
+    if (!box.hidden) { box.hidden = true; return; }
+    box.textContent = 'Cargando…'; box.hidden = false;
+    const { data } = await db.from('diagnosticos').select('respuestas').eq('cliente_id', t.cliente_id).order('created_at', { ascending: false }).limit(1);
+    box.textContent = '';
+    if (!data || !data.length) { box.textContent = 'Esta clienta no completó el diagnóstico.'; return; }
+    Object.entries(data[0].respuestas).forEach(([k, v]) => { const r = el('div'); r.append(el('strong', null, (ETIQ[k] || k) + ': '), v); box.append(r); });
+  };
+  acc.append(d);
+  const cel = (c.celular || '').replace(/\D/g, '');
+  if (cel.length === 10) { const w = el('a', 'btn btn-contorno btn-sm', 'WhatsApp'); w.href = 'https://wa.me/549' + cel; w.target = '_blank'; w.rel = 'noopener'; acc.append(w); }
+  return a;
+}
 
-let allReservations = []
-let blockedSlots = []
-let blockWeekOffset = 0
+/* ---------- formularios genéricos ---------- */
+const campo = (lbl, inp, cls) => { const w = el('label', 'cmp ' + (cls || '')); w.append(el('span', null, lbl), inp); return w; };
+const num = (v, step) => { const i = el('input'); i.type = 'number'; i.min = 0; i.step = step || 1; i.value = v == null ? '' : v; return i; };
+const txt = v => { const i = el('input'); i.type = 'text'; i.value = v || ''; return i; };
+const hm = v => { const i = el('input'); i.type = 'time'; i.value = v ? v.slice(0, 5) : ''; return i; };
+const sel = (opts, v) => { const s = el('select'); opts.forEach(([k, t]) => { const o = el('option', null, t); o.value = k; s.append(o); }); s.value = v; return s; };
+const nulo = i => i.value === '' ? null : Number(i.value);
 
-// LOGIN
-function doLogin() {
-  const pass = document.getElementById('login-pass').value
-  if (pass === PANEL_PASSWORD) {
-    sessionStorage.setItem('lab_auth', '1')
-    showPanel()
-  } else {
-    document.getElementById('login-error').style.display = 'block'
+/* ---------- servicios ---------- */
+const CATS = [['express', 'Express'], ['tintura', 'Tintura'], ['decoloracion', 'Decoloración']];
+async function cargarServicios() {
+  const lista = $('#s-lista'); lista.textContent = 'Cargando…';
+  const { data, error } = await db.from('servicios').select('*').order('orden');
+  lista.textContent = '';
+  if (error) { lista.append(el('p', 'vacio', 'No pudimos cargar los servicios.')); return; }
+  window.SERV_MAX = data.reduce((m, s) => Math.max(m, s.orden), 0);
+  data.forEach(s => {
+    const card = el('div', 'card'), g = el('div', 'grid');
+    const f = { nombre: txt(s.nombre), descripcion: txt(s.descripcion), categoria: sel(CATS, s.categoria), dmin: num(s.duracion_min, 30), dmax: num(s.duracion_max, 30), precio: num(s.precio, 1000), stipo: sel([['porcentaje', 'Porcentaje'], ['fijo', 'Monto fijo']], s.sena_tipo), sval: num(s.sena_valor, 1) };
+    const act = el('input'); act.type = 'checkbox'; act.checked = s.activo;
+    g.append(campo('Nombre', f.nombre), campo('Descripción (opcional)', f.descripcion), campo('Categoría', f.categoria), campo('Duración mín. (min)', f.dmin), campo('Duración máx. (min)', f.dmax), campo('Precio ($)', f.precio), campo('Tipo de seña', f.stipo), campo('Valor de seña', f.sval), campo('Activo', act, 'chk'));
+    const b = el('button', 'btn btn-solido btn-sm', 'Guardar'); b.type = 'button'; b.style.marginTop = '12px';
+    b.onclick = async () => {
+      if (!f.nombre.value.trim() || !(nulo(f.dmin) > 0)) { alert('Completa el nombre y la duración mínima.'); return; }
+      const { error } = await db.from('servicios').update({ nombre: f.nombre.value.trim(), descripcion: f.descripcion.value.trim() || null, categoria: f.categoria.value, duracion_min: nulo(f.dmin), duracion_max: nulo(f.dmax), precio: nulo(f.precio), sena_tipo: f.stipo.value, sena_valor: nulo(f.sval) ?? 0, activo: act.checked }).eq('id', s.id);
+      b.textContent = error ? 'Error, reintenta' : 'Guardado'; setTimeout(() => b.textContent = 'Guardar', 1800);
+    };
+    card.append(g, b); lista.append(card);
+  });
+}
+$('#s-nuevo').onclick = async () => {
+  const { error } = await db.from('servicios').insert({ nombre: 'Nuevo servicio', categoria: 'express', duracion_min: 60, duracion_max: 60, activo: false, orden: (window.SERV_MAX || 0) + 1 });
+  if (error) alert('No se pudo crear el servicio.'); else cargarServicios();
+};
+
+/* ---------- cupos ---------- */
+async function cargarCupos() {
+  const lista = $('#c-lista'); lista.textContent = 'Cargando…';
+  const { data, error } = await db.from('cupos_horario').select('*').order('hora_inicio');
+  lista.textContent = '';
+  if (error) { lista.append(el('p', 'vacio', 'No pudimos cargar los cupos.')); return; }
+  CATS.forEach(([k, nombre]) => {
+    const card = el('div', 'card'); card.append(el('strong', null, nombre));
+    const filas = el('div'); filas.style.marginTop = '10px'; card.append(filas);
+    const delCat = data.filter(x => x.categoria === k);
+    if (!delCat.length) filas.append(el('p', 'det', 'Sin horarios: este servicio no se puede reservar.'));
+    delCat.forEach(r => {
+      const g = el('div', 'grid'); g.style.cssText = 'align-items:end;margin-bottom:8px';
+      const c = num(r.cupo);
+      const bg = el('button', 'btn btn-solido btn-sm', 'Guardar'); bg.type = 'button';
+      const bq = el('button', 'btn btn-contorno btn-sm', 'Quitar'); bq.type = 'button';
+      const hh = r.hora_inicio.slice(0, 5);
+      g.append(el('div', 't-hora', hh + ' hs'), campo('Turnos', c), bg, bq);
+      bg.onclick = async () => {
+        const { error } = await db.from('cupos_horario').update({ cupo: nulo(c) ?? 0 }).eq('categoria', k).eq('hora_inicio', r.hora_inicio);
+        bg.textContent = error ? 'Error, reintenta' : 'Guardado'; setTimeout(() => bg.textContent = 'Guardar', 1800);
+      };
+      bq.onclick = async () => {
+        if (!confirm('Quitar el horario de las ' + hh + '?')) return;
+        const { error } = await db.from('cupos_horario').delete().eq('categoria', k).eq('hora_inicio', r.hora_inicio);
+        if (error) alert('No se pudo quitar el horario.'); else cargarCupos();
+      };
+      filas.append(g);
+    });
+    const ga = el('div', 'grid'); ga.style.cssText = 'align-items:end;margin-top:12px';
+    const nh = hm(''), nc = num(1);
+    const ba = el('button', 'btn btn-contorno btn-sm', 'Agregar horario'); ba.type = 'button';
+    ga.append(campo('Nuevo horario', nh), campo('Turnos', nc), ba);
+    ba.onclick = async () => {
+      if (!nh.value) { alert('Elegí la hora de inicio.'); return; }
+      const { error } = await db.from('cupos_horario').upsert({ categoria: k, hora_inicio: nh.value + ':00', cupo: nulo(nc) ?? 0 }, { onConflict: 'categoria,hora_inicio' });
+      if (error) alert('No se pudo agregar el horario.'); else cargarCupos();
+    };
+    card.append(ga); lista.append(card);
+  });
+}
+
+/* ---------- clientas ---------- */
+let CLIENTAS = [];
+const fechaLarga = x => new Date(x).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
+async function cargarClientas() {
+  const lista = $('#k-lista'); lista.textContent = 'Cargando…'; $('#k-cuenta').textContent = '';
+  const { data, error } = await db.from('clientes').select('*').order('nombre');
+  lista.textContent = '';
+  if (error) { lista.append(el('p', 'vacio', 'No pudimos cargar las clientas.')); return; }
+  CLIENTAS = data || [];
+  dibujarClientas();
+}
+$('#k-buscar').oninput = () => dibujarClientas();
+function dibujarClientas() {
+  const q = $('#k-buscar').value.trim().toLowerCase(), qn = q.replace(/\D/g, '');
+  const lista = $('#k-lista'); lista.textContent = '';
+  const v = CLIENTAS.filter(c => !q || (c.nombre || '').toLowerCase().includes(q) || (qn && ((c.celular || '').includes(qn) || (c.dni || '').includes(qn))));
+  $('#k-cuenta').textContent = v.length + (v.length === 1 ? ' clienta' : ' clientas');
+  if (!v.length) { lista.append(el('p', 'vacio', 'No hay clientas con ese dato.')); return; }
+  v.forEach(c => lista.append(itemClienta(c)));
+}
+function itemClienta(c) {
+  const w = el('div', 'k-item');
+  const cab = el('button', 'k-cab'); cab.type = 'button'; cab.setAttribute('aria-expanded', 'false');
+  const izq = el('span'); izq.append(el('strong', null, c.nombre || 'Sin nombre'), el('div', 'det', 'Cel. ' + (c.celular || '—') + (c.dni ? ' · DNI ' + c.dni : '')));
+  cab.append(izq, el('span', 'det', 'Ver'));
+  const det = el('div', 'k-det'); det.hidden = true;
+  let cargado = false;
+  cab.onclick = async () => {
+    det.hidden = !det.hidden; cab.setAttribute('aria-expanded', String(!det.hidden));
+    if (det.hidden || cargado) return;
+    cargado = true; det.textContent = 'Cargando…';
+    await detalleClienta(c, det);
+  };
+  w.append(cab, det);
+  return w;
+}
+async function detalleClienta(c, det) {
+  const [d, t] = await Promise.all([
+    db.from('diagnosticos').select('respuestas, created_at').eq('cliente_id', c.id).order('created_at', { ascending: false }).limit(1),
+    db.from('turnos').select('*, servicios(nombre)').eq('cliente_id', c.id).order('inicio', { ascending: false })
+  ]);
+  det.textContent = '';
+  const cel = (c.celular || '').replace(/\D/g, '');
+  if (cel.length === 10) { const a = el('a', 'btn btn-contorno btn-sm', 'WhatsApp'); a.href = 'https://wa.me/549' + cel; a.target = '_blank'; a.rel = 'noopener'; a.style.marginTop = '14px'; det.append(a); }
+
+  det.append(el('p', 'k-tit', 'Diagnóstico capilar'));
+  if (d.error) det.append(el('p', 'det', 'No pudimos cargar el diagnóstico.'));
+  else if (!d.data.length) det.append(el('p', 'det', 'Esta clienta no completó el diagnóstico.'));
+  else {
+    const box = el('div', 'diag-box');
+    Object.entries(d.data[0].respuestas).forEach(([k, v]) => { const r = el('div'); r.append(el('strong', null, (ETIQ[k] || k) + ': '), v); box.append(r); });
+    det.append(box);
   }
+
+  det.append(el('p', 'k-tit', 'Historial de turnos'));
+  if (t.error) { det.append(el('p', 'det', 'No pudimos cargar el historial.')); return; }
+  if (!t.data.length) { det.append(el('p', 'det', 'Todavía no tiene turnos.')); return; }
+  const hechos = t.data.filter(x => x.estado === 'completado').length, cancel = t.data.filter(x => x.estado === 'cancelado').length;
+  det.append(el('p', 'det', t.data.length + ' turnos · ' + hechos + ' completados · ' + cancel + ' cancelados'));
+  t.data.forEach(x => {
+    const f = el('div', 'k-hist');
+    f.append(el('span', 't-hora', fechaLarga(x.inicio)));
+    const m = el('div'); const l1 = el('div'); l1.append(el('strong', null, (Array.isArray(x.items) && x.items.length ? x.items.map(i => i.nombre).join(' + ') : (x.servicios && x.servicios.nombre)) || 'Servicio'), el('span', 'badge', x.estado)); m.append(l1);
+    m.append(el('div', 'det', hora(x.inicio) + ' a ' + hora(x.fin) + (x.total ? ' · Total ' + plata(x.total) : '') + ' · Seña ' + plata(x.sena_monto) + ' · ' + (x.sena_pagada ? 'pagada' : 'pendiente')));
+    f.append(m); det.append(f);
+  });
 }
 
-function doLogout() {
-  sessionStorage.removeItem('lab_auth')
-  location.reload()
-}
-
-function showPanel() {
-  document.getElementById('login-screen').style.display = 'none'
-  document.getElementById('main-panel').style.display = 'block'
-  const today = new Date()
-  const days = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado']
-  document.getElementById('today-label').textContent =
-    `${days[today.getDay()]} ${today.getDate()} de ${MONTHS[today.getMonth()]} de ${today.getFullYear()}`
-  loadReservations()
-  loadBlocked()
-}
-
-// Check auth on load
-if (sessionStorage.getItem('lab_auth') === '1') showPanel()
-
-// TABS
-function showTab(name) {
-  document.querySelectorAll('.tab').forEach((t,i) => {
-    const names = ['reservas','calendario']
-    t.classList.toggle('active', names[i] === name)
-  })
-  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'))
-  document.getElementById('tab-' + name).classList.add('active')
-  if (name === 'calendario') renderBlockCalendar()
-}
-
-// RESERVATIONS
-async function loadReservations() {
-  const { data } = await sb.from('reservations').select('*').order('created_at', { ascending: false })
-  allReservations = data || []
-  renderReservations(allReservations)
-  updateStats()
-}
-
-function updateStats() {
-  const pending = allReservations.filter(r => r.status === 'pending_payment')
-  const paid = allReservations.filter(r => r.status === 'paid')
-  const revenue = paid.reduce((s, r) => s + (r.deposit_amount != null ? r.deposit_amount : (r.total_amount || 0)), 0)
-  document.getElementById('stat-paid').textContent = paid.length
-  document.getElementById('stat-revenue').textContent = revenue > 0 ? '$' + revenue.toLocaleString('es-AR') : '$0'
-  document.getElementById('stat-pending').textContent = pending.length
-}
-
-function filterReservations(q) {
-  if (!q) { renderReservations(allReservations); return }
-  const filtered = allReservations.filter(r =>
-    r.parent_name?.toLowerCase().includes(q.toLowerCase()) ||
-    r.student_name?.toLowerCase().includes(q.toLowerCase()) ||
-    r.phone?.includes(q)
-  )
-  renderReservations(filtered)
-}
-
-function formatSlotKey(key) {
-  const [date, time] = key.split('_')
-  const d = new Date(date + 'T12:00:00')
-  return `${DAY_NAMES[d.getDay()]} ${d.getDate()}/${d.getMonth()+1} · ${time} hs`
-}
-
-function formatARS(n) { return '$' + (n||0).toLocaleString('es-AR') }
-
-function statusBadge(status) {
-  if (status === 'paid') return '<span class="badge badge-paid">✓ Pagado</span>'
-  if (status === 'cancelled') return '<span class="badge badge-cancelled">Cancelado</span>'
-  return '<span class="badge badge-pending">⏳ Pendiente de pago</span>'
-}
-
-function renderReservations(list) {
-  const el = document.getElementById('reservations-list')
-  if (!list.length) { el.innerHTML = '<div class="empty">No hay turnos aún.</div>'; return }
-  el.innerHTML = list.map(r => {
-    const slots = Array.isArray(r.slots) ? r.slots.map(formatSlotKey).join('</div><div class="res-slot-item">') : '—'
-    const packLabel = r.pack_sessions ? `Pack de ${r.pack_sessions} sesión${r.pack_sessions>1?'es':''}` : ''
-    const waLink = r.phone ? `https://wa.me/549${r.phone.replace(/\D/g,'')}?text=${encodeURIComponent(`Hola ${r.parent_name}! Te escribo por tu turno en Laboratorio Bioquímico de Regeneración Celular.`)}` : '#'
-    return `
-      <div class="res-card" id="res-${r.id}">
-        <div class="res-top">
-          <div class="res-names">
-            <h3>${r.student_name}</h3>
-            <p>Solicitado por: ${r.parent_name} ${r.subject ? '· ' + r.subject : ''} ${packLabel ? '· ' + packLabel : ''}</p>
-          </div>
-          ${statusBadge(r.status)}
-        </div>
-        <div class="res-slots">
-          <div class="res-slot-item">${slots}</div>
-        </div>
-        <div class="res-footer">
-          <div class="res-contact">
-            📱 <a href="${waLink}" target="_blank">${r.phone}</a>
-            <span style="margin-left:12px;color:#BBB;font-size:13px;">${new Date(r.created_at).toLocaleDateString('es-AR')}</span>
-          </div>
-          <div style="text-align:right;">
-            <div class="res-amount">${formatARS(r.deposit_amount != null ? r.deposit_amount : r.total_amount)}</div>
-            ${r.deposit_amount != null && r.total_amount ? `<div style="font-size:12px;color:#7C6E83;">seña · total pack ${formatARS(r.total_amount)}</div>` : ''}
-          </div>
-        </div>
-        <div class="res-actions" style="margin-top:10px;">
-          ${r.status !== 'paid' && r.status !== 'cancelled' ? `<button class="btn-sm btn-confirm" onclick="confirmPayment('${r.id}')">✓ Marcar seña como pagada</button>` : ''}
-          ${r.status !== 'cancelled' ? `<button class="btn-sm btn-cancel-res" onclick="cancelReservation('${r.id}')">✕ Cancelar</button>` : ''}
-          <a href="${waLink}" target="_blank"><button class="btn-sm btn-whatsapp">💬 WhatsApp</button></a>
-        </div>
-      </div>
-    `
-  }).join('')
-}
-
-async function confirmPayment(id) {
-  await sb.from('reservations').update({ status: 'paid' }).eq('id', id)
-  loadReservations()
-}
-
-async function cancelReservation(id) {
-  if (!confirm('¿Cancelar este turno?')) return
-  await sb.from('reservations').update({ status: 'cancelled' }).eq('id', id)
-  loadReservations()
-}
-
-// BLOCK CALENDAR
-async function loadBlocked() {
-  const { data } = await sb.from('blocked_slots').select('date, time')
-  blockedSlots = (data || []).map(b => b.date + '_' + b.time)
-}
-
-function getWeekDates(offset) {
-  const today = new Date(); today.setHours(0,0,0,0)
-  const dow = today.getDay()
-  const diff = dow === 0 ? 1 : 1 - dow
-  const monday = new Date(today)
-  monday.setDate(today.getDate() + diff + offset * 7)
-  const days = []
-  for (let i = 0; i < 6; i++) {
-    const d = new Date(monday)
-    d.setDate(monday.getDate() + i)
-    days.push(d)
-  }
-  return days
-}
-
-function dateStr(d) { return d.toISOString().split('T')[0] }
-
-async function renderBlockCalendar() {
-  await loadBlocked()
-  const days = getWeekDates(blockWeekOffset)
-  document.getElementById('block-week-label').textContent =
-    `${days[0].getDate()} ${MONTHS[days[0].getMonth()]} — ${days[5].getDate()} ${MONTHS[days[5].getMonth()]}`
-
-  const { data: reservations } = await sb.from('reservations')
-    .select('slots').neq('status', 'cancelled')
-  const bookedKeys = []
-  ;(reservations||[]).forEach(r => { if(Array.isArray(r.slots)) r.slots.forEach(k => bookedKeys.push(k)) })
-
-  const cal = document.getElementById('block-calendar')
-  cal.innerHTML = ''
-
-  days.forEach(day => {
-    const dow = day.getDay()
-    const times = SLOTS_BY_DAY[dow] || []
-    const col = document.createElement('div')
-    col.className = 'block-day'
-    col.innerHTML = `
-      <div class="block-day-header">${DAY_NAMES[dow]}</div>
-      <div class="block-day-date">${day.getDate()}</div>
-    `
-    if (!times.length) {
-      col.innerHTML += '<div style="text-align:center;color:#DDD;font-size:12px;">—</div>'
-    } else {
-      times.forEach(time => {
-        const key = dateStr(day) + '_' + time
-        const isBlocked = blockedSlots.includes(key)
-        const isBooked = bookedKeys.includes(key)
-        const div = document.createElement('div')
-        div.className = 'block-slot' + (isBlocked ? ' blocked' : isBooked ? ' has-booking' : '')
-        div.textContent = time
-        div.title = isBooked ? 'Tiene un turno' : isBlocked ? 'Bloqueado — click para desbloquear' : 'Click para bloquear'
-        if (!isBooked) div.onclick = () => toggleBlock(key, day, time)
-        col.appendChild(div)
-      })
-    }
-    cal.appendChild(col)
-  })
-}
-
-async function toggleBlock(key, day, time) {
-  const date = dateStr(day)
-  if (blockedSlots.includes(key)) {
-    await sb.from('blocked_slots').delete().eq('date', date).eq('time', time)
-  } else {
-    await sb.from('blocked_slots').insert({ date, time })
-  }
-  renderBlockCalendar()
-}
-
-function blockPrevWeek() { blockWeekOffset--; renderBlockCalendar() }
-function blockNextWeek() { blockWeekOffset++; renderBlockCalendar() }
+iniciar();
 </script>
 </body>
 </html>
